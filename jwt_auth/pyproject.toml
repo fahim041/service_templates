@@ -1,0 +1,27 @@
+[project]
+name = "jwt-auth"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "fahim041", email = "fahimalsafi@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "asyncpg>=0.32.0",
+    "fastapi[standard]>=0.162.2",
+    "pwdlib[argon2]>=0.3.1",
+    "pydantic-settings>=2.16.2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.scripts]
+jwt-auth = "in_memory:main"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+
