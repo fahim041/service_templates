@@ -1,49 +1,71 @@
+import uuid
+
+import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.services.user_service import repository
 
-client = TestClient(app)
-USER_PAYLOAD = {
-    "name": "John Doe",
-    "email": "john@example.com",
-    "password": "password123",
-}
+USER_PASSWORD = "password123"
 
 
-def setup_function():
-    repository.users.clear()
-    repository.next_id = 1
+@pytest.fixture(scope="module")
+def client():
+    with TestClient(app) as test_client:
+        yield test_client
 
 
-def test_create_user():
-    response = client.post("/users/", json=USER_PAYLOAD)
+def _payload() -> dict:
+    return {
+        "name": "John Doe",
+        "email": f"test-{uuid.uuid4().hex}@example.com",
+        "password": USER_PASSWORD,
+    }
+
+
+@pytest.fixture
+def created_user(client):
+    payload = _payload()
+    response = client.post("/users/", json=payload)
+    body = response.json()
+    yield payload, response, body
+    client.delete(f"/users/{body['id']}")
+
+
+def test_create_user(created_user):
+    _, response, body = created_user
 
     assert response.status_code == 201
-    assert response.json()["name"] == "John Doe"
+    assert body["name"] == "John Doe"
+    assert "password" not in body
 
 
-def test_get_users():
-    client.post("/users/", json=USER_PAYLOAD)
+def test_get_user(client, created_user):
+    payload, _, body = created_user
 
-    response = client.get("/users/")
+    response = client.get(f"/users/{body['id']}")
 
     assert response.status_code == 200
-    assert len(response.json()) == 1
+    assert response.json()["email"] == payload["email"]
 
 
-def test_duplicate_email():
-    client.post("/users/", json=USER_PAYLOAD)
-    response = client.post("/users/", json=USER_PAYLOAD)
+def test_get_missing_user_returns_404(client):
+    response = client.get("/users/999999999")
+
+    assert response.status_code == 404
+
+
+def test_duplicate_email(client, created_user):
+    payload, _, _ = created_user
+
+    response = client.post("/users/", json=payload)
 
     assert response.status_code == 400
 
 
-def test_delete_user():
-    response = client.post("/users/", json=USER_PAYLOAD)
+def test_delete_user(client, created_user):
+    _, _, body = created_user
 
-    user_id = response.json()["id"]
-
-    delete_response = client.delete(f"/users/{user_id}")
+    delete_response = client.delete(f"/users/{body['id']}")
 
     assert delete_response.status_code == 204
+    assert client.get(f"/users/{body['id']}").status_code == 404

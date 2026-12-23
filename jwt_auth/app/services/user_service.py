@@ -42,7 +42,7 @@ class UserService:
         await self.repository.delete(user_id)
 
 
-def get_user_service(request: Request) -> UserService:
+async def get_user_service(request: Request) -> UserService:
     pool = request.app.state.db_pool
     repository = UserRepository(pool)
     return UserService(repository)
