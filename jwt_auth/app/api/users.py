@@ -1,9 +1,15 @@
 from fastapi import APIRouter, HTTPException, status
 
+from app.api.deps import CurrentUserDep
 from app.schemas.user import UserCreate, UserResponse
 from app.services.user_service import UserNotFoundError, UserServiceDep
 
 router = APIRouter(prefix="/users", tags=["users"])
+
+
+@router.get("/me", response_model=UserResponse)
+async def get_me(current_user: CurrentUserDep):
+    return current_user
 
 
 @router.post("/", response_model=UserResponse, status_code=status.HTTP_201_CREATED)

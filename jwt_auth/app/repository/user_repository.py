@@ -10,17 +10,18 @@ class UserRepository:
     async def create(self, user: User) -> User:
         async with self.pool.acquire() as connection:
             result = await connection.fetchrow(
-                "INSERT INTO users (name, email, password) VALUES ($1, $2, $3) RETURNING id, name, email, password",
+                "INSERT INTO users (name, email, password, role) VALUES ($1, $2, $3, $4) RETURNING id, name, email, password, role",
                 user.name,
                 user.email,
                 user.password,
+                user.role.value,
             )
             return User(**result)
 
     async def get_by_id(self, user_id: int) -> User | None:
         async with self.pool.acquire() as connection:
             result = await connection.fetchrow(
-                "SELECT id, name, email, password FROM users WHERE id = $1",
+                "SELECT id, name, email, password, role FROM users WHERE id = $1",
                 user_id,
             )
             return User(**result) if result else None
@@ -28,7 +29,7 @@ class UserRepository:
     async def get_by_email(self, email: str) -> User | None:
         async with self.pool.acquire() as connection:
             result = await connection.fetchrow(
-                "SELECT id, name, email, password FROM users WHERE email = $1",
+                "SELECT id, name, email, password, role FROM users WHERE email = $1",
                 email,
             )
             return User(**result) if result else None

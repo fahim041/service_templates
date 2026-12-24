@@ -36,6 +36,7 @@ def test_create_user(created_user):
 
     assert response.status_code == 201
     assert body["name"] == "John Doe"
+    assert body["role"] == "user"
     assert "password" not in body
 
 
@@ -46,6 +47,7 @@ def test_get_user(client, created_user):
 
     assert response.status_code == 200
     assert response.json()["email"] == payload["email"]
+    assert response.json()["role"] == "user"
 
 
 def test_get_missing_user_returns_404(client):

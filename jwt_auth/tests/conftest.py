@@ -8,3 +8,5 @@ if settings.TEST_DATABASE_URL is None:
     )
 
 settings.DATABASE_URL = settings.TEST_DATABASE_URL
+if settings.SECRET_KEY is None:
+    settings.SECRET_KEY = "test-secret-key-for-tests-only-32-bytes-min"

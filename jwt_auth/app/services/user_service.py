@@ -2,7 +2,7 @@ from typing import Annotated
 from fastapi import Depends, Request
 from pwdlib import PasswordHash
 from app.repository.user_repository import UserRepository
-from app.schemas.user import UserCreate, User
+from app.schemas.user import Role, UserCreate, User
 
 password_hasher = PasswordHash.recommended()
 
@@ -25,6 +25,7 @@ class UserService:
             email=data.email,
             name=data.name,
             password=password_hasher.hash(data.password),
+            role=Role.USER,
         )
         return await self.repository.create(user)
 
@@ -36,6 +37,14 @@ class UserService:
 
     async def get_user_by_email(self, email: str) -> User | None:
         return await self.repository.get_by_email(email)
+
+    async def authenticate_user(self, email: str, password: str) -> User | None:
+        user = await self.repository.get_by_email(email)
+        if user is None:
+            return None
+        if not password_hasher.verify(password, user.password):
+            return None
+        return user
 
     async def delete_user(self, user_id: int) -> None:
         await self.get_user_by_id(user_id)

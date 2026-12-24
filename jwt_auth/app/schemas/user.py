@@ -1,4 +1,11 @@
+from enum import StrEnum
+
 from pydantic import BaseModel, EmailStr, Field
+
+
+class Role(StrEnum):
+    USER = "user"
+    ADMIN = "admin"
 
 
 class User(BaseModel):
@@ -6,6 +13,7 @@ class User(BaseModel):
     name: str
     email: EmailStr
     password: str
+    role: Role = Role.USER
 
 
 class UserCreate(BaseModel):
@@ -18,3 +26,4 @@ class UserResponse(BaseModel):
     id: int
     name: str
     email: EmailStr
+    role: Role = Role.USER
