@@ -119,33 +119,27 @@ func Recovery(logger *slog.Logger) func(http.Handler) http.Handler {
 	}
 }
 
-func Auth(tokens *security.TokenManager) func(http.Handler) http.Handler {
-	return func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			raw, ok := bearerToken(r)
-			if !ok {
-				unauthorized(w, "missing or malformed authorization header")
-				return
-			}
-			claims, err := tokens.ParseAccessToken(raw)
-			if err != nil {
-				unauthorized(w, "invalid or expired access token")
-				return
-			}
-			userID, err := uuid.Parse(claims.Subject)
-			if err != nil {
-				unauthorized(w, "invalid or expired access token")
-				return
-			}
-			role := domain.Role(claims.Role)
-			if !role.Valid() {
-				unauthorized(w, "invalid or expired access token")
-				return
-			}
-			ctx := context.WithValue(r.Context(), ctxKeyPrincipal, Principal{UserID: userID, Role: role})
-			next.ServeHTTP(w, r.WithContext(ctx))
-		})
-	}
+func Auth(next http.Handler, tokens *security.TokenManager) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		raw, ok := bearerToken(r)
+		if !ok {
+			unauthorized(w, "missing or malformed authorization header")
+			return
+		}
+		claims, err := tokens.ParseAccessToken(raw)
+		if err != nil {
+			unauthorized(w, "invalid or expired access token")
+			return
+		}
+		userID, err := uuid.Parse(claims.Subject)
+		role := domain.Role(claims.Role)
+		if err != nil || !role.Valid() {
+			unauthorized(w, "invalid or expired access token")
+			return
+		}
+		ctx := context.WithValue(r.Context(), ctxKeyPrincipal, Principal{UserID: userID, Role: role})
+		next.ServeHTTP(w, r.WithContext(ctx))
+	})
 }
 
 func bearerToken(r *http.Request) (string, bool) {

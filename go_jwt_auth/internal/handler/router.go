@@ -25,10 +25,9 @@ func NewRouter(deps RouterDeps) http.Handler {
 	mux.HandleFunc("POST /api/v1/auth/login", deps.Auth.Login)
 	mux.HandleFunc("POST /api/v1/auth/refresh", deps.Auth.Refresh)
 
-	requireAuth := Auth(deps.Tokens)
-	mux.Handle("GET /api/v1/users/me", requireAuth(http.HandlerFunc(deps.Users.Me)))
-	mux.Handle("GET /api/v1/users/{id}", requireAuth(http.HandlerFunc(deps.Users.Get)))
-	mux.Handle("DELETE /api/v1/users/{id}", requireAuth(http.HandlerFunc(deps.Users.Delete)))
+	mux.Handle("GET /api/v1/users/me", Auth(http.HandlerFunc(deps.Users.Me), deps.Tokens))
+	mux.Handle("GET /api/v1/users/{id}", Auth(http.HandlerFunc(deps.Users.Get), deps.Tokens))
+	mux.Handle("DELETE /api/v1/users/{id}", Auth(http.HandlerFunc(deps.Users.Delete), deps.Tokens))
 
 	var router http.Handler = mux
 	router = Recovery(deps.Logger)(router)
